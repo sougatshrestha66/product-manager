@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Product Manager</title></head>
+<body>
+<h2>Product Manager</h2>
+<p>ID <input id="id" type="number"></p>
+<p>Name <input id="name"></p>
+<p>Price <input id="price" type="number" step="0.01"></p>
+<p>Quantity <input id="quantity" type="number"></p>
+
+<button onclick="send('POST', '/products')">Add</button>
+<button onclick="send('PUT', '/products/' + val('id'))">Update</button>
+<button onclick="send('DELETE', '/products/' + val('id'))">Delete</button>
+<button onclick="show()">View all</button>
+<button onclick="findById()">Search by ID</button>
+
+<p id="message"></p>
+<pre id="list"></pre>
+
+<script>
+    const val = key => document.getElementById(key).value;
+    const line = p => `${p.id} | ${p.name} | ${p.price} | ${p.quantity}`;
+
+    async function show() {
+        const products = await (await fetch('/products')).json();
+        document.getElementById('list').textContent = products.map(line).join('\n');
+    }
+
+    async function findById() {
+        if (!val('id')) return alert('Enter an ID');
+        const response = await fetch('/products/' + val('id'));
+        document.getElementById('message').textContent =
+            response.ok ? '' : 'Not found: error ' + response.status;
+        document.getElementById('list').textContent =
+            response.ok ? line(await response.json()) : '';
+    }
+
+    async function send(method, url) {
+        if (method !== 'POST' && !val('id')) return alert('Enter an ID');
+        if (method === 'DELETE' && !confirm('Delete product ' + val('id') + '?')) return;
+
+        const options = { method };
+        if (method !== 'DELETE') {
+            options.headers = { 'Content-Type': 'application/json' };
+            options.body = JSON.stringify({
+                id: val('id'), name: val('name'),
+                price: val('price'), quantity: val('quantity')
+            });
+        }
+
+        const response = await fetch(url, options);
+        document.getElementById('message').textContent =
+            response.ok ? 'Done ✅' : 'Failed: error ' + response.status;
+        show();
+    }
+
+    show();
+</script>
+</body>
+</html>
